@@ -622,6 +622,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
 }
 
 // TRIP PLANNER WITH MANALI ITINERARY
+
 class PlannerScreen extends StatefulWidget {
   final String? initialDestination;
 
@@ -643,7 +644,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
   @override
   void initState() {
     super.initState();
-    destination = TextEditingController(text: widget.initialDestination ?? '');
+    destination = TextEditingController(
+      text: widget.initialDestination ?? '',
+    );
   }
 
   @override
@@ -654,17 +657,245 @@ class _PlannerScreenState extends State<PlannerScreen> {
     super.dispose();
   }
 
-  List<String> getManaliPlan(int numberOfDays) {
-    final plan = [
-      'Arrival in Manali, hotel check-in, explore Mall Road and enjoy an evening walk at Van Vihar.',
-      'Visit Hadimba Temple, Manu Temple, Old Manali cafes and explore the local market.',
-      'Visit Solang Valley, enjoy mountain views, photography and adventure activities.',
-      'Explore Atal Tunnel and Sissu, enjoy the beautiful Lahaul valley landscape.',
-      'Visit Naggar Castle, Jana Waterfall and nearby peaceful villages.',
-      'Enjoy a leisure day, shopping, cafes and local Himachali food.',
-      'Breakfast, checkout from hotel and depart from Manali.',
+  List<String> getItinerary(String place, int count) {
+    final manaliPlan = [
+      'Arrival in Manali, hotel check-in, explore Mall Road and Van Vihar.',
+      'Visit Hadimba Temple, Manu Temple and Old Manali cafes.',
+      'Explore Solang Valley, enjoy mountain views and adventure activities.',
+      'Visit Atal Tunnel and Sissu in the beautiful Lahaul Valley.',
+      'Explore Naggar Castle and Jana Waterfall.',
+      'Enjoy local Himachali food, shopping and mountain cafes.',
+      'Breakfast, hotel checkout and departure from Manali.',
     ];
 
-    return List.generate(
-      numberOfDays.clamp(1, 7),
+    final isManali = place.toLowerCase().contains('manali');
+
+    if (isManali) {
+      return manaliPlan.take(count).toList();
+    }
+
+    return List.generate(count, (i) {
+      if (i == 0) {
+        return 'Arrive in $place, check into your hotel and explore nearby attractions.';
+      }
+
+      if (i == count - 1) {
+        return 'Enjoy breakfast, shopping and departure from $place.';
+      }
+
+      return 'Explore popular attractions in $place, enjoy local food and discover scenic places.';
+    });
+  }
+
+  void generatePlan() {
+    final place = destination.text.trim();
+    final count = int.tryParse(days.text) ?? 3;
+
+    if (place.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a destination.'),
+        ),
+      );
+      return;
+    }
+
+    if (count < 1 || count > 7) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter between 1 and 7 days.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      generatedPlace = place;
+      generatedBudget = budget.text.trim().isEmpty
+          ? 'Not specified'
+          : budget.text.trim();
+      generatedDays = count;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final itinerary = generatedPlace == null
+        ? <String>[]
+        : getItinerary(generatedPlace!, generatedDays!);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('AI Trip Planner'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [teal, Color(0xFF36B8A3)],
+              ),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Text(
+              '✦ Design your next adventure\nTell us what you have in mind.',
+              style: TextStyle(
+                fontSize: 22,
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          const Text('Destination'),
+          const SizedBox(height: 8),
+
+          TextField(
+            controller: destination,
+            decoration: const InputDecoration(
+              hintText: 'e.g. Manali, Goa, Kashmir',
+              prefixIcon: Icon(Icons.location_on_outlined),
+              filled: true,
+              fillColor: Colors.white,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          const Text('Total budget (₹)'),
+          const SizedBox(height: 8),
+
+          TextField(
+            controller: budget,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              hintText: 'e.g. 10000',
+              prefixIcon: Icon(Icons.currency_rupee),
+              filled: true,
+              fillColor: Colors.white,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          const Text('Trip duration (days)'),
+          const SizedBox(height: 8),
+
+          TextField(
+            controller: days,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              hintText: '3',
+              prefixIcon: Icon(Icons.calendar_month),
+              filled: true,
+              fillColor: Colors.white,
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          SizedBox(
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: generatePlan,
+              icon: const Icon(Icons.auto_awesome),
+              label: const Text('Generate my itinerary'),
+            ),
+          ),
+
+          if (generatedPlace != null) ...[
+            const SizedBox(height: 25),
+
+            Text(
+              '$generatedPlace trip outline',
+              style: const TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            Card(
+              color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '📍 $generatedPlace',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Text('💰 Budget: ₹$generatedBudget'),
+                    Text('📅 Duration: $generatedDays days'),
+
+                    const Divider(height: 25),
+
+                    const Text(
+                      'Your daily itinerary',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    ...itinerary.asMap().entries.map((entry) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              radius: 16,
+                              backgroundColor: const Color(0xFFE5F3EF),
+                              child: Text(
+                                '${entry.key + 1}',
+                                style: const TextStyle(color: teal),
+                              ),
+                            ),
+
+                            const SizedBox(width: 12),
+
+                            Expanded(
+                              child: Text(
+                                'Day ${entry.key + 1}\n${entry.value}',
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+
+                    const Text(
+                      'This is a sample itinerary, not a live AI-generated plan.',
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
       
